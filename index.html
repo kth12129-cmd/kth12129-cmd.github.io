@@ -9,7 +9,7 @@
 <script>try{var d=document.documentElement,__t=localStorage.getItem("theme2")||"light",__k=localStorage.getItem("skin")||"";d.setAttribute("data-theme",__t);if(__k&&__k!=="light"&&__k!=="dark")d.setAttribute("data-skin",__k);d.setAttribute("data-layout",localStorage.getItem("layout")||"focus");var __f=localStorage.getItem("font")||"";if(__f&&__f!=="sys")d.setAttribute("data-font",__f)}catch(e){document.documentElement.setAttribute("data-theme","light");document.documentElement.setAttribute("data-layout","focus")}</script>
 <meta name="theme-color" content="#ffffff">
 <link rel="manifest" href="manifest.json">
-<meta name="app-ver" content="v321">
+<meta name="app-ver" content="v322">
 <link rel="icon" type="image/png" href="icons/icon-192.png?v=2">
 <link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon.png?v=2">
 <title>TY-Scheduler</title>
@@ -6212,7 +6212,7 @@ let otherItems=[],myShares=[],inShares=[];
 const viewOff=new Set((()=>{try{return JSON.parse(localStorage.getItem('sh-off')||'[]');}catch(e){return [];}})());
 const ownerName=o=>o.owner_name||o.owner_label||'';
 let viewWho=(()=>{try{if(!localStorage.getItem('vw191')){localStorage.setItem('vw191','1');localStorage.setItem('viewWho','me');return 'me';}return localStorage.getItem('viewWho')||'me';}catch(e){return 'me';}})();
-function canPick(){try{const me=session&&session.user.id,r=((tmMembers||[]).find(x=>x.user_id===me)||{}).role;return r==='leader'||r==='owner'||orgAdmin===true;}catch(_){return false;}}
+function canPick(){try{const me=session&&session.user.id,r=((tmMembers||[]).find(x=>x.user_id===me)||{}).role;return r==='leader'||r==='owner';}catch(_){return false;}}
 function tsGrpSafe(){try{return TS2.groups||[];}catch(_){return [];}}
 function grpOwn(id){try{return new Set(((TS2.gmem||{})[id]||[]).map(x=>x.user_id));}catch(_){return new Set();}}
 const showOwner=o=>lgTeam?true:viewWho==='me'?false:viewWho==='all'?!viewOff.has(o.owner):/^g:/.test(viewWho)?grpOwn(viewWho.slice(2)).has(o.owner):canPick()?o.owner===viewWho:!viewOff.has(o.owner);
@@ -6723,7 +6723,7 @@ function ntcShow(title,msg,act,actLabel){
   const x=document.createElement('button');x.textContent='확인';x.onclick=close;r.appendChild(x);
   d.append(b,p,r);box.appendChild(d);box.classList.add('on');
 }
-const RELNOTE='처음 로그인하면 일반 앱처럼 "알림 허용" 창이 떠요. 팀원이 알림을 요청하면 그 팀원 폰에도 허용창이 자동으로 떠요. 팀원에게 알림을 켜면 허용 요청도 자동으로 가요.';
+const RELNOTE='폭이 넓은 폰·좁은 브라우저 창에서도 오늘·메모·달력·팀 화면이 나오게 했고, 보기 창에서는 팀원 개별 선택을 없애고 팀 선택만 남겼어요.';
 function verNotice(){
   let last=null;try{last=localStorage.getItem('tyLastVer');localStorage.setItem('tyLastVer',APPVER);}catch(_){return;}
   if(last&&last!==APPVER)ntcShow('최신 버전으로 업데이트되었습니다',APPVER+' · '+RELNOTE);
@@ -8816,7 +8816,7 @@ $('moBtn').onclick=()=>{if(tab==='cal'&&(view.getFullYear()!==today.getFullYear(
 function homeCal(){view=new Date(today.getFullYear(),today.getMonth(),1);calStart=null;sel=TODAY;renderMonth();goto(TODAY);}
 /* 휴대폰 4면: 오늘 · 메모 · 달력 · 팀 (밀어서 넘김 + 아래 탭) */
 const PGS=['today','memo','cal','team'];let pgNow='cal',pgBusy=false;
-function pgPhone(){try{if(matchMedia('(max-width:660px)').matches)return true;return matchMedia('(pointer:coarse)').matches&&Math.min(screen.width,screen.height)<=600;}catch(_){return false;}}
+function pgPhone(){try{if(matchMedia('(max-width:820px)').matches)return true;return matchMedia('(pointer:coarse)').matches&&Math.min(screen.width,screen.height)<=600;}catch(_){return false;}}
 function pgOn(){try{return localStorage.getItem('ty-pager')!=='0';}catch(_){return true;}}
 function pgActive(){return pgPhone()&&pgOn();}
 function pgTop(){try{const r=$('rc');if(!r||!pgActive())return;const t=r.getBoundingClientRect().top+scrollY;if(t>40)HTMLEL.style.setProperty('--pgTop',Math.round(t)+'px');}catch(_){}}
@@ -10262,7 +10262,7 @@ async function tsSaveMemo(inp){const b=inp.value.trim();if(!b||!tsTid())return;i
   if(r.error){toastMsg('메모를 저장하지 못했습니다');inp.value=b;return;}tsLoadMemos();}
 $('ts').addEventListener('keydown',e=>{if(e.target.classList&&e.target.classList.contains('tsqi')&&e.key==='Enter'&&!e.isComposing){e.preventDefault();tsSaveMemo(e.target);}});
 $('ts').addEventListener('focusout',e=>{if(e.target.classList&&e.target.classList.contains('tsqi')&&e.target.value.trim())tsSaveMemo(e.target);});
-const APPVER=/*ver*/'v321';
+const APPVER=/*ver*/'v322';
 (function(){const e=$('verTxt');if(e)e.textContent=APPVER;})();
 /* GitHub 에 올라온 파일을 직접 읽어 새 버전이 있는지 확인한다 */
 let updSeen=null;
