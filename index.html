@@ -7,9 +7,10 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="TY-Scheduler">
 <script>try{var d=document.documentElement,__t=localStorage.getItem("theme2")||"light",__k=localStorage.getItem("skin")||"";d.setAttribute("data-theme",__t);if(__k&&__k!=="light"&&__k!=="dark")d.setAttribute("data-skin",__k);d.setAttribute("data-layout",localStorage.getItem("layout")||"focus");var __f=localStorage.getItem("font")||"";if(__f&&__f!=="sys")d.setAttribute("data-font",__f)}catch(e){document.documentElement.setAttribute("data-theme","light");document.documentElement.setAttribute("data-layout","focus")}</script>
+<script>window.__errs=[];addEventListener('error',function(e){try{__errs.push((e.message||'')+' @'+(e.lineno||''));}catch(_){}});addEventListener('unhandledrejection',function(e){try{__errs.push('P:'+String((e.reason&&e.reason.message)||e.reason).slice(0,80));}catch(_){}});</script>
 <meta name="theme-color" content="#ffffff">
 <link rel="manifest" href="manifest.json">
-<meta name="app-ver" content="v322">
+<meta name="app-ver" content="v323">
 <link rel="icon" type="image/png" href="icons/icon-192.png?v=2">
 <link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon.png?v=2">
 <title>TY-Scheduler</title>
@@ -3661,6 +3662,7 @@ html.pg-l #v-cal{animation:pgInL .22s ease}html.pg-r #v-cal{animation:pgInR .22s
   <div class="setrow"><label>백업 불러오기</label><button id="impBtn">파일 선택</button></div>
   </div></div>
   <div class="sg"><div class="sg-h">앱</div><div class="sg-b">
+  <div class="setrow"><label>화면 상태</label><span id="diagTxt" style="font-size:12px;color:var(--ink-2);margin-left:auto;text-align:right;line-height:1.5;word-break:break-all"></span><button id="pgFix">새 화면 켜기</button></div>
   <div class="setrow"><label>버전</label><span id="verTxt" style="font-size:13px;color:var(--ink-2);margin-left:auto"></span>
     <button id="freshBtn">최신으로 받기</button></div>
   <div class="setrow"><label>PC에 설치</label><button id="instBtn">방법 보기</button></div>
@@ -6723,7 +6725,7 @@ function ntcShow(title,msg,act,actLabel){
   const x=document.createElement('button');x.textContent='확인';x.onclick=close;r.appendChild(x);
   d.append(b,p,r);box.appendChild(d);box.classList.add('on');
 }
-const RELNOTE='폭이 넓은 폰·좁은 브라우저 창에서도 오늘·메모·달력·팀 화면이 나오게 했고, 보기 창에서는 팀원 개별 선택을 없애고 팀 선택만 남겼어요.';
+const RELNOTE='설정 맨 아래에 "화면 상태"가 생겼어요. 새 화면이 꺼져 있으면 "새 화면 켜기"로 켤 수 있고, 오류가 있으면 그 내용이 보여요.';
 function verNotice(){
   let last=null;try{last=localStorage.getItem('tyLastVer');localStorage.setItem('tyLastVer',APPVER);}catch(_){return;}
   if(last&&last!==APPVER)ntcShow('최신 버전으로 업데이트되었습니다',APPVER+' · '+RELNOTE);
@@ -10262,7 +10264,7 @@ async function tsSaveMemo(inp){const b=inp.value.trim();if(!b||!tsTid())return;i
   if(r.error){toastMsg('메모를 저장하지 못했습니다');inp.value=b;return;}tsLoadMemos();}
 $('ts').addEventListener('keydown',e=>{if(e.target.classList&&e.target.classList.contains('tsqi')&&e.key==='Enter'&&!e.isComposing){e.preventDefault();tsSaveMemo(e.target);}});
 $('ts').addEventListener('focusout',e=>{if(e.target.classList&&e.target.classList.contains('tsqi')&&e.target.value.trim())tsSaveMemo(e.target);});
-const APPVER=/*ver*/'v322';
+const APPVER=/*ver*/'v323';
 (function(){const e=$('verTxt');if(e)e.textContent=APPVER;})();
 /* GitHub 에 올라온 파일을 직접 읽어 새 버전이 있는지 확인한다 */
 let updSeen=null;
@@ -12215,6 +12217,22 @@ setTimeout(()=>{try{
       const a=p.cats.includes(cur)?p.cats.slice():[...new Set([cur,...p.cats])];if(a.length>1){i.cats=a;i.cat=a[0];touch(i);n++;}}});
   save();if(n){renderDay();renderMonth();}
 }catch(_){}},1500);
+</script>
+<script>
+(function(){
+  function diag(){var el=document.getElementById('diagTxt');if(!el)return;
+    var on=document.documentElement.hasAttribute('data-pager'),v='';try{v=localStorage.getItem('ty-pager');}catch(_){}
+    var act='?';try{act=typeof pgActive==='function'?pgActive():'함수없음';}catch(e){act='오류';}
+    var er=(window.__errs||[]).slice(0,2).join(' | ');
+    el.textContent=(on?'새 화면 켜짐':'새 화면 꺼짐')+' · 폭 '+innerWidth+' · 설정값 '+(v===null?'기본':v)+' · 가능 '+act+(er?'\n오류: '+er:'');}
+  setTimeout(diag,2500);
+  try{new MutationObserver(diag).observe(document.getElementById('setPop'),{attributes:true,attributeFilter:['class']});}catch(_){}
+  var b=document.getElementById('pgFix');if(b)b.onclick=function(){try{localStorage.setItem('ty-pager','1');}catch(_){}
+    try{if('caches'in window)caches.keys().then(function(ks){ks.forEach(function(k){caches.delete(k);});});}catch(_){}
+    setTimeout(function(){location.replace(location.pathname+'?v='+Date.now());},250);};
+  /* 새 화면이 켜져야 하는데 꺼져 있으면 스스로 다시 켬 */
+  setTimeout(function(){try{if(pgActive()&&!document.documentElement.hasAttribute('data-pager'))pgPaint();}catch(_){}},3000);
+})();
 </script>
 </body>
 </html>
