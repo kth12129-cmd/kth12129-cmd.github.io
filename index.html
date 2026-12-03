@@ -10,7 +10,7 @@
 <script>window.__errs=[];addEventListener('error',function(e){try{__errs.push((e.message||'')+' @'+(e.lineno||''));}catch(_){}});addEventListener('unhandledrejection',function(e){try{__errs.push('P:'+String((e.reason&&e.reason.message)||e.reason).slice(0,80));}catch(_){}});</script>
 <meta name="theme-color" content="#ffffff">
 <link rel="manifest" href="manifest.json">
-<meta name="app-ver" content="v323">
+<meta name="app-ver" content="v324">
 <link rel="icon" type="image/png" href="icons/icon-192.png?v=2">
 <link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon.png?v=2">
 <title>TY-Scheduler</title>
@@ -6725,7 +6725,7 @@ function ntcShow(title,msg,act,actLabel){
   const x=document.createElement('button');x.textContent='확인';x.onclick=close;r.appendChild(x);
   d.append(b,p,r);box.appendChild(d);box.classList.add('on');
 }
-const RELNOTE='설정 맨 아래에 "화면 상태"가 생겼어요. 새 화면이 꺼져 있으면 "새 화면 켜기"로 켤 수 있고, 오류가 있으면 그 내용이 보여요.';
+const RELNOTE='새 버전이 올라오면 앱이 열릴 때 스스로 최신으로 받아요. 더 이상 "최신으로 받기"를 누르지 않아도 돼요.';
 function verNotice(){
   let last=null;try{last=localStorage.getItem('tyLastVer');localStorage.setItem('tyLastVer',APPVER);}catch(_){return;}
   if(last&&last!==APPVER)ntcShow('최신 버전으로 업데이트되었습니다',APPVER+' · '+RELNOTE);
@@ -10264,7 +10264,7 @@ async function tsSaveMemo(inp){const b=inp.value.trim();if(!b||!tsTid())return;i
   if(r.error){toastMsg('메모를 저장하지 못했습니다');inp.value=b;return;}tsLoadMemos();}
 $('ts').addEventListener('keydown',e=>{if(e.target.classList&&e.target.classList.contains('tsqi')&&e.key==='Enter'&&!e.isComposing){e.preventDefault();tsSaveMemo(e.target);}});
 $('ts').addEventListener('focusout',e=>{if(e.target.classList&&e.target.classList.contains('tsqi')&&e.target.value.trim())tsSaveMemo(e.target);});
-const APPVER=/*ver*/'v323';
+const APPVER=/*ver*/'v324';
 (function(){const e=$('verTxt');if(e)e.textContent=APPVER;})();
 /* GitHub 에 올라온 파일을 직접 읽어 새 버전이 있는지 확인한다 */
 let updSeen=null;
@@ -10284,7 +10284,13 @@ async function checkUpdate(){
     if(!r.ok)return;
     const t=await r.text();
     const m=t.match(/APPVER=\/\*ver\*\/'(v\d+)'/);
-    if(m&&m[1]!==APPVER)showUpd(m[1]);
+    if(m&&m[1]!==APPVER){
+      /* 자동 업데이트: 새 버전이 보이면 한 번 스스로 새로 받음. 그래도 안 바뀌면(이미 시도) 안내 막대를 보여 줌 */
+      let tried=null;try{tried=sessionStorage.getItem('upd-auto');}catch(_){}
+      if(tried!==m[1]){try{sessionStorage.setItem('upd-auto',m[1]);}catch(_){}
+        try{if('caches'in window)caches.keys().then(ks=>ks.forEach(k=>caches.delete(k)));}catch(_){}
+        setTimeout(()=>location.replace(location.pathname+'?v='+m[1]+'_'+Date.now()),300);return;}
+      showUpd(m[1]);}
   }catch(e){}
 }
 setTimeout(checkUpdate,2500);
