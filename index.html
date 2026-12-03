@@ -9,7 +9,7 @@
 <script>try{var d=document.documentElement,__t=localStorage.getItem("theme2")||"light",__k=localStorage.getItem("skin")||"";d.setAttribute("data-theme",__t);if(__k&&__k!=="light"&&__k!=="dark")d.setAttribute("data-skin",__k);d.setAttribute("data-layout",localStorage.getItem("layout")||"focus");var __f=localStorage.getItem("font")||"";if(__f&&__f!=="sys")d.setAttribute("data-font",__f)}catch(e){document.documentElement.setAttribute("data-theme","light");document.documentElement.setAttribute("data-layout","focus")}</script>
 <meta name="theme-color" content="#ffffff">
 <link rel="manifest" href="manifest.json">
-<meta name="app-ver" content="v317">
+<meta name="app-ver" content="v318">
 <link rel="icon" type="image/png" href="icons/icon-192.png?v=2">
 <link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon.png?v=2">
 <title>TY-Scheduler</title>
@@ -3326,6 +3326,12 @@ html[data-pager].pg-kb #pgBar{display:none}
 html[data-pager].pg-kb body{padding-bottom:0}
 html[data-pager] .rightcol[data-rt="day"] .rt-tabs,html[data-pager] .rightcol[data-rt="memo"] .rt-tabs{display:none}
 html[data-pager] .rightcol[data-rt="day"] .rc-grab,html[data-pager] .rightcol[data-rt="memo"] .rc-grab{display:none}
+html[data-pager][data-layout="list"] .rightcol{min-height:calc(100dvh - var(--pgTop,130px) - 54px - env(safe-area-inset-bottom,0px) - 10px)}
+html[data-pager][data-layout="list"] .rightcol{display:flex;flex-direction:column}
+html[data-pager] .rightcol[data-rt="memo"] .botrow{display:flex;flex:1;min-height:0}
+html[data-pager] .rightcol[data-rt="memo"] .memo-pane{flex:1;display:flex;flex-direction:column;min-height:0}
+html[data-pager] .rightcol[data-rt="memo"] .memo-pane .memo{flex:1;min-height:200px}
+html[data-pager] .rightcol[data-rt="day"] .list-pane{flex:1;min-height:0}
 html[data-pager] #dayCnt{text-decoration:underline dotted;text-underline-offset:3px;cursor:pointer}
 html[data-pager] #tsSheet .sheet-body{padding-bottom:calc(70px + env(safe-area-inset-bottom,0px))}
 body:has(.sheet.open:not(#tsSheet)) #pgBar{display:none}
@@ -6195,7 +6201,10 @@ let otherItems=[],myShares=[],inShares=[];
 const viewOff=new Set((()=>{try{return JSON.parse(localStorage.getItem('sh-off')||'[]');}catch(e){return [];}})());
 const ownerName=o=>o.owner_name||o.owner_label||'';
 let viewWho=(()=>{try{if(!localStorage.getItem('vw191')){localStorage.setItem('vw191','1');localStorage.setItem('viewWho','me');return 'me';}return localStorage.getItem('viewWho')||'me';}catch(e){return 'me';}})();
-const showOwner=o=>lgTeam?true:viewWho==='me'?false:viewWho==='all'?!viewOff.has(o.owner):o.owner===viewWho;
+function canPick(){try{const me=session&&session.user.id,r=((tmMembers||[]).find(x=>x.user_id===me)||{}).role;return r==='leader'||r==='owner'||orgAdmin===true;}catch(_){return false;}}
+function tsGrpSafe(){try{return TS2.groups||[];}catch(_){return [];}}
+function grpOwn(id){try{return new Set(((TS2.gmem||{})[id]||[]).map(x=>x.user_id));}catch(_){return new Set();}}
+const showOwner=o=>lgTeam?true:viewWho==='me'?false:viewWho==='all'?!viewOff.has(o.owner):/^g:/.test(viewWho)?grpOwn(viewWho.slice(2)).has(o.owner):canPick()?o.owner===viewWho:!viewOff.has(o.owner);
 const othersFor=day=>otherItems.filter(o=>showOwner(o)&&(o.date===day||(o.endDate&&o.date<=day&&day<=o.endDate)))
   .sort((a,b)=>((a.time||'99:99')<(b.time||'99:99')?-1:1));
 const hasAny=day=>othersFor(day).length>0||(typeof extOn==='function'&&extOn(day).length>0)||(typeof dashOn==='function'&&dashOn(day).length>0)||ordItems(day).length>0||deadlinesOn(day).length>0||(allMode()&&viewWho==='me'&&!!(store.memos[day]||'').trim());
@@ -6703,7 +6712,7 @@ function ntcShow(title,msg,act,actLabel){
   const x=document.createElement('button');x.textContent='확인';x.onclick=close;r.appendChild(x);
   d.append(b,p,r);box.appendChild(d);box.classList.add('on');
 }
-const RELNOTE='폰 브라우저가 "데스크톱 사이트"로 열려도 휴대폰이면 오늘·메모·달력·팀 화면이 보이게 고쳤어요.';
+const RELNOTE='보기에서 팀원 개별 선택은 팀장만 가능하고 일반 팀원은 팀 단위로만 고를 수 있어요. 휴대폰 메모·오늘 화면은 아래까지 가득 채워 보여요.';
 function verNotice(){
   let last=null;try{last=localStorage.getItem('tyLastVer');localStorage.setItem('tyLastVer',APPVER);}catch(_){return;}
   if(last&&last!==APPVER)ntcShow('최신 버전으로 업데이트되었습니다',APPVER+' · '+RELNOTE);
@@ -8798,7 +8807,8 @@ const PGS=['today','memo','cal','team'];let pgNow='cal',pgBusy=false;
 function pgPhone(){try{if(matchMedia('(max-width:660px)').matches)return true;return matchMedia('(pointer:coarse)').matches&&Math.min(screen.width,screen.height)<=600;}catch(_){return false;}}
 function pgOn(){try{return localStorage.getItem('ty-pager')!=='0';}catch(_){return true;}}
 function pgActive(){return pgPhone()&&pgOn();}
-function pgPaint(){HTMLEL.toggleAttribute('data-pager',pgActive());HTMLEL.setAttribute('data-pg',pgNow);
+function pgTop(){try{const r=$('rc');if(!r||!pgActive())return;const t=r.getBoundingClientRect().top+scrollY;if(t>40)HTMLEL.style.setProperty('--pgTop',Math.round(t)+'px');}catch(_){}}
+function pgPaint(){HTMLEL.toggleAttribute('data-pager',pgActive());pgTop();HTMLEL.setAttribute('data-pg',pgNow);
   document.querySelectorAll('#pgBar [data-pg]').forEach(b=>b.classList.toggle('on',b.dataset.pg===pgNow));}
 async function pgGo(k,dir){
   if(!pgActive()||!PGS.includes(k)||pgBusy)return;
@@ -9405,11 +9415,12 @@ function paintView(){
   const row=(v,label,sub,dot)=>`<button data-v="${v}" class="${viewWho===v?'on':''}"><i style="background:${dot}"></i>${esc(label)}<em class="csm">${sub||''}</em><span class="ck">${viewWho===v?'✓':''}</span></button>`;
   $('viewMenu').innerHTML=row('me','나만 보기','','var(--ink-3)')
     +`<button data-mine="1" class="mine"><span class="cb${showMine?' c':''}">${showMine?'✓':''}</span>내 일정 보기<em class="csm">${showMine?'':'숨김'}</em></button>`
-    +row('all','팀 전체 보기','','var(--navy)')
-    +(ow.length?'<div class="kbd">팀원별로 보기 · 접속 여부</div>':'<div class="kbd">팀원 정보가 아직 없습니다.</div>')
-    +ow.map(o=>row(o.id,o.name+(o.title?' '+o.title:''),onlineSet.has(o.id)?'접속 중':'',onlineSet.has(o.id)?'#2f9e63':'var(--line)')).join('');
+    +'<div class="kbd">팀 선택</div>'
+    +row('all',(team&&team.name?team.name+' 전체':'팀 전체')+' 보기','','var(--navy)')
+    +tsGrpSafe().filter(g=>!(team&&team.name===g.name)).map(g=>row('g:'+g.id,g.name+' 보기','','var(--navy)')).join('')
+    +(canPick()?((ow.length?'<div class="kbd">팀원별로 보기 · 팀장 전용</div>':'')+ow.map(o=>row(o.id,o.name+(o.title?' '+o.title:''),onlineSet.has(o.id)?'접속 중':'',onlineSet.has(o.id)?'#2f9e63':'var(--line)')).join('')):'');
   const b=$('viewBtn');b.classList.toggle('act',viewWho!=='me'||!showMine);
-  b.dataset.tip=viewWho==='me'?'내 일정만 표시 중 · 눌러서 팀 일정 보기':viewWho==='all'?'팀 전체 일정 표시 중':'선택한 팀원 일정 표시 중';
+  b.dataset.tip=viewWho==='me'?'내 일정만 표시 중 · 눌러서 팀 일정 보기':viewWho==='all'?'팀 전체 일정 표시 중':/^g:/.test(viewWho)?'선택한 팀 일정 표시 중':'선택한 팀원 일정 표시 중';
 }
 function paintPriHide(){const b=$('priHide');if(!b)return;b.classList.toggle('act',hidePri);b.setAttribute('aria-pressed',hidePri);b.textContent=hidePri?'중요 보이기':'중요 숨기기';}
 $('priHide').onclick=()=>{hidePri=!hidePri;try{localStorage.setItem('hidePri',hidePri?'1':'0');}catch(_){}paintPriHide();redrawAll();try{renderBanner();}catch(_){}toastMsg(hidePri?'중요 일정을 숨겼어요':'중요 일정을 다시 표시합니다');};
@@ -9435,9 +9446,10 @@ $('viewBtn').onclick=()=>{closeFind();paintView();$('viewPop').classList.add('op
 $('viewMenu').onclick=e=>{const mb=e.target.closest('[data-mine]');
   if(mb){showMine=!showMine;try{localStorage.setItem('showMine',showMine?'1':'0');}catch(_){}paintView();try{paintLegend();}catch(_){}redrawAll();toastMsg(showMine?'내 일정을 표시합니다':'내 일정을 숨깁니다');return;}
   const b=e.target.closest('[data-v]');if(!b)return;
+  if(!/^(me|all|g:)/.test(b.dataset.v)&&!canPick()){toastMsg('팀원 개별 보기는 팀장만 할 수 있어요');return;}
   viewWho=b.dataset.v;try{localStorage.setItem('viewWho',viewWho);}catch(_){}
   paintView();try{paintLegend();}catch(_){}closeFind();redrawAll();
-  toastMsg(viewWho==='me'?'내 일정만 표시합니다':viewWho==='all'?'팀 전체 일정을 함께 표시합니다':'선택한 팀원의 일정을 함께 표시합니다');};
+  toastMsg(viewWho==='me'?'내 일정만 표시합니다':viewWho==='all'?'팀 전체 일정을 함께 표시합니다':/^g:/.test(viewWho)?'선택한 팀의 일정을 함께 표시합니다':'선택한 팀원의 일정을 함께 표시합니다');};
 paintView();
 $('shBtn').onclick=()=>{closeFind();renderShare();loadShares();$('shSheet').classList.add('open');};
 
@@ -10170,7 +10182,7 @@ async function tsSaveMemo(inp){const b=inp.value.trim();if(!b||!tsTid())return;i
   if(r.error){toastMsg('메모를 저장하지 못했습니다');inp.value=b;return;}tsLoadMemos();}
 $('ts').addEventListener('keydown',e=>{if(e.target.classList&&e.target.classList.contains('tsqi')&&e.key==='Enter'&&!e.isComposing){e.preventDefault();tsSaveMemo(e.target);}});
 $('ts').addEventListener('focusout',e=>{if(e.target.classList&&e.target.classList.contains('tsqi')&&e.target.value.trim())tsSaveMemo(e.target);});
-const APPVER=/*ver*/'v317';
+const APPVER=/*ver*/'v318';
 (function(){const e=$('verTxt');if(e)e.textContent=APPVER;})();
 /* GitHub 에 올라온 파일을 직접 읽어 새 버전이 있는지 확인한다 */
 let updSeen=null;
