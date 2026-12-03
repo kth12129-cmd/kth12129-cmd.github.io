@@ -9,7 +9,7 @@
 <script>try{var d=document.documentElement,__t=localStorage.getItem("theme2")||"light",__k=localStorage.getItem("skin")||"";d.setAttribute("data-theme",__t);if(__k&&__k!=="light"&&__k!=="dark")d.setAttribute("data-skin",__k);d.setAttribute("data-layout",localStorage.getItem("layout")||"focus");var __f=localStorage.getItem("font")||"";if(__f&&__f!=="sys")d.setAttribute("data-font",__f)}catch(e){document.documentElement.setAttribute("data-theme","light");document.documentElement.setAttribute("data-layout","focus")}</script>
 <meta name="theme-color" content="#ffffff">
 <link rel="manifest" href="manifest.json">
-<meta name="app-ver" content="v319">
+<meta name="app-ver" content="v320">
 <link rel="icon" type="image/png" href="icons/icon-192.png?v=2">
 <link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon.png?v=2">
 <title>TY-Scheduler</title>
@@ -3314,6 +3314,7 @@ html.noauth:has(#authSheet.open) .logintop{display:none}
 .og-ghost{position:fixed;z-index:9999;pointer-events:none;padding:5px 10px;border-radius:8px;background:var(--ink);color:var(--page);font-size:13px;box-shadow:0 4px 14px rgba(0,0,0,.25);white-space:nowrap}
 body.pdrag-on{user-select:none;-webkit-user-select:none}
 
+.nc-card{padding:6px 12px;margin-top:6px}.nc-h{font-size:12px;font-weight:700;color:var(--ink-2);margin:10px 0 4px}.nc-r{display:flex;align-items:center;gap:8px;padding:7px 0;border-top:1px solid var(--hair);font-size:14px}.nc-r:first-of-type{border-top:0}.nc-r span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.nc-r em{font-style:normal;font-size:12px;color:var(--ink-3)}.nc-r button{flex:none;font-size:13px;font-weight:700;padding:6px 12px;border-radius:8px;background:var(--navy);color:#fff}.nc-r button.alt{background:var(--field);color:var(--ink)}.nc-e{font-size:13px;color:var(--ink-3);padding:8px 0}
 #pgBar{display:none}
 html[data-pager] #pgBar{display:flex;position:fixed;left:0;right:0;bottom:0;z-index:70;height:calc(54px + env(safe-area-inset-bottom,0px));padding-bottom:env(safe-area-inset-bottom,0px);background:var(--surface);border-top:1px solid var(--line)}
 #pgBar button{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:11px;font-weight:600;color:var(--ink-3);min-width:0}
@@ -3615,6 +3616,7 @@ html.pg-l #v-cal{animation:pgInL .22s ease}html.pg-r #v-cal{animation:pgInR .22s
     <button id="briefNow" class="bp-btn">오늘 일정 화면 미리보기</button>
     <button id="pushTest" class="bp-btn" style="margin-top:8px">지금 이 기기로 테스트 보내기</button>
     <p id="pushMsg" style="font-size:12.5px;color:var(--ink-2);margin:10px 4px;line-height:1.6;word-break:keep-all"></p>
+    <div id="ncBox"></div>
   </div>
 </div>
 <!-- 설정 팝오버 -->
@@ -6712,7 +6714,7 @@ function ntcShow(title,msg,act,actLabel){
   const x=document.createElement('button');x.textContent='확인';x.onclick=close;r.appendChild(x);
   d.append(b,p,r);box.appendChild(d);box.classList.add('on');
 }
-const RELNOTE='휴대폰을 켜면 항상 오늘 할 일 화면부터 시작해요. 보기에서 팀원 개별 선택은 팀장만, 일반 팀원은 팀 단위로만 고를 수 있어요. 메모·오늘 화면은 아래까지 가득 보여요.';
+const RELNOTE='설정 → 아침 알림 화면에 "팀원 알림"이 생겼어요. 팀원에게 일정 알림을 보내려면 요청하고, 받는 사람이 승인하면 보내져요.';
 function verNotice(){
   let last=null;try{last=localStorage.getItem('tyLastVer');localStorage.setItem('tyLastVer',APPVER);}catch(_){return;}
   if(last&&last!==APPVER)ntcShow('최신 버전으로 업데이트되었습니다',APPVER+' · '+RELNOTE);
@@ -8843,6 +8845,36 @@ document.addEventListener('focusout',()=>{setTimeout(()=>{const a=document.activ
 new MutationObserver(()=>{if(pgNow==='team'&&!pgBusy&&pgActive()&&!$('tsSheet').classList.contains('open'))pgGo('today',-1);}).observe($('tsSheet'),{attributes:true,attributeFilter:['class']});
 $('dayCnt').addEventListener('click',()=>{if(pgActive())setRT('status');});
 addEventListener('resize',()=>{const was=HTMLEL.hasAttribute('data-pager');pgPaint();if(!was&&pgActive())pgGo('today');});
+
+/* ── 팀원 알림 동의: 내가 보내는 알림(일정 직전 알림)을 팀원이 받으려면 그 팀원이 승인해야 함 (notify_consent: requester=보내는 사람, target=받는 사람) ── */
+let ncRows=[];
+async function ncLoad(){
+  const box=$('ncBox');if(!box)return;
+  if(backend!=='sb'||!SB||!session||!team||!(tmMembers||[]).length){box.innerHTML='';return;}
+  try{const r=await SB.from('notify_consent').select('*');ncRows=r.data||[];}catch(_){ncRows=[];}
+  const me=tmMe(),nm=id=>((tmMembers.find(x=>x.user_id===id)||{}).name)||'팀원';
+  const inc=ncRows.filter(x=>x.target===me&&x.status==='pending');
+  const mine=ncRows.filter(x=>x.target===me&&x.status==='approved');
+  const others=tmMembers.filter(m=>m.user_id!==me);
+  const st=id=>{const x=ncRows.find(y=>y.requester===me&&y.target===id);return x?x.status:'';};
+  box.innerHTML=`<div class="bp-h">팀원 알림</div><div class="card nc-card">
+    ${inc.length?`<div class="nc-h">받기 요청</div>${inc.map(x=>`<div class="nc-r"><span>${esc(nm(x.requester))}님이 일정 알림을 보내려 해요</span><button data-nc="ok" data-id="${x.requester}">승인</button><button data-nc="no" data-id="${x.requester}" class="alt">거절</button></div>`).join('')}`:''}
+    ${mine.length?`<div class="nc-h">내가 받기로 한 사람</div>${mine.map(x=>`<div class="nc-r"><span>${esc(nm(x.requester))}</span><button data-nc="del" data-id="${x.requester}" data-from="1" class="alt">끊기</button></div>`).join('')}`:''}
+    <div class="nc-h">내 일정 알림을 보낼 팀원</div>
+    ${others.length?others.map(m=>{const t=st(m.user_id);return `<div class="nc-r"><span>${esc(tmName(m))}</span>${t==='approved'?'<em>승인됨</em><button data-nc="del" data-id="'+m.user_id+'" class="alt">취소</button>':t==='pending'?'<em>대기 중</em><button data-nc="del" data-id="'+m.user_id+'" class="alt">요청 취소</button>':t==='declined'?'<em>거절됨</em><button data-nc="req" data-id="'+m.user_id+'">다시 요청</button>':'<button data-nc="req" data-id="'+m.user_id+'">요청</button>'}</div>`;}).join(''):'<div class="nc-e">팀에 다른 팀원이 없어요</div>'}
+    </div>`;}
+document.addEventListener('click',async e=>{
+  const b=e.target&&e.target.closest?e.target.closest('[data-nc]'):null;if(!b||!SB||!session)return;
+  const me=tmMe(),id=b.dataset.id,k=b.dataset.nc;let r;
+  try{
+    if(k==='req'){await SB.from('notify_consent').delete().eq('requester',me).eq('target',id);r=await SB.from('notify_consent').insert({requester:me,target:id,status:'pending'});}
+    else if(k==='ok'||k==='no')r=await SB.from('notify_consent').update({status:k==='ok'?'approved':'declined',decided_at:new Date().toISOString()}).eq('requester',id).eq('target',me);
+    else if(k==='del')r=b.dataset.from?await SB.from('notify_consent').delete().eq('requester',id).eq('target',me):await SB.from('notify_consent').delete().eq('requester',me).eq('target',id);
+    if(r&&r.error){toastMsg('처리하지 못했어요');return;}
+    toastMsg(k==='req'?'요청을 보냈어요':k==='ok'?'승인했어요':k==='no'?'거절했어요':'취소했어요');
+  }catch(_){toastMsg('처리하지 못했어요');}
+  ncLoad();});
+try{new MutationObserver(()=>{if($('briefSheet').classList.contains('open'))ncLoad();}).observe($('briefSheet'),{attributes:true,attributeFilter:['class']});}catch(_){}
 pgPaint();
 if(pgActive()){try{pgNow='today';setLayout('list');setRT('day');pgPaint();}catch(_){}
   const fix=()=>{if(pgActive()&&pgNow==='today'&&(HTMLEL.getAttribute('data-layout')!=='list'||$('rc').dataset.rt!=='day')){try{setLayout('list');setRT('day');}catch(_){}}};
@@ -10185,7 +10217,7 @@ async function tsSaveMemo(inp){const b=inp.value.trim();if(!b||!tsTid())return;i
   if(r.error){toastMsg('메모를 저장하지 못했습니다');inp.value=b;return;}tsLoadMemos();}
 $('ts').addEventListener('keydown',e=>{if(e.target.classList&&e.target.classList.contains('tsqi')&&e.key==='Enter'&&!e.isComposing){e.preventDefault();tsSaveMemo(e.target);}});
 $('ts').addEventListener('focusout',e=>{if(e.target.classList&&e.target.classList.contains('tsqi')&&e.target.value.trim())tsSaveMemo(e.target);});
-const APPVER=/*ver*/'v319';
+const APPVER=/*ver*/'v320';
 (function(){const e=$('verTxt');if(e)e.textContent=APPVER;})();
 /* GitHub 에 올라온 파일을 직접 읽어 새 버전이 있는지 확인한다 */
 let updSeen=null;
