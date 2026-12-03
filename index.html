@@ -9,7 +9,7 @@
 <script>try{var d=document.documentElement,__t=localStorage.getItem("theme2")||"light",__k=localStorage.getItem("skin")||"";d.setAttribute("data-theme",__t);if(__k&&__k!=="light"&&__k!=="dark")d.setAttribute("data-skin",__k);d.setAttribute("data-layout",localStorage.getItem("layout")||"focus");var __f=localStorage.getItem("font")||"";if(__f&&__f!=="sys")d.setAttribute("data-font",__f)}catch(e){document.documentElement.setAttribute("data-theme","light");document.documentElement.setAttribute("data-layout","focus")}</script>
 <meta name="theme-color" content="#ffffff">
 <link rel="manifest" href="manifest.json">
-<meta name="app-ver" content="v314">
+<meta name="app-ver" content="v315">
 <link rel="icon" type="image/png" href="icons/icon-192.png?v=2">
 <link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon.png?v=2">
 <title>TY-Scheduler</title>
@@ -3314,6 +3314,24 @@ html.noauth:has(#authSheet.open) .logintop{display:none}
 .og-ghost{position:fixed;z-index:9999;pointer-events:none;padding:5px 10px;border-radius:8px;background:var(--ink);color:var(--page);font-size:13px;box-shadow:0 4px 14px rgba(0,0,0,.25);white-space:nowrap}
 body.pdrag-on{user-select:none;-webkit-user-select:none}
 
+#pgBar{display:none}
+html[data-pager] #pgBar{display:flex;position:fixed;left:0;right:0;bottom:0;z-index:70;height:calc(54px + env(safe-area-inset-bottom,0px));padding-bottom:env(safe-area-inset-bottom,0px);background:var(--surface);border-top:1px solid var(--line)}
+#pgBar button{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:11px;font-weight:600;color:var(--ink-3);min-width:0}
+#pgBar svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+#pgBar button.on{color:var(--navy)}
+html[data-pager] body{padding-bottom:calc(54px + env(safe-area-inset-bottom,0px));box-sizing:border-box}
+html[data-pager][data-pg="memo"] .composer,html[data-pager][data-pg="team"] .composer{display:none}
+html[data-pager] .composer .hint{display:none}
+html[data-pager].pg-kb #pgBar{display:none}
+html[data-pager].pg-kb body{padding-bottom:0}
+html[data-pager] .rightcol[data-rt="day"] .rt-tabs,html[data-pager] .rightcol[data-rt="memo"] .rt-tabs{display:none}
+html[data-pager] .rightcol[data-rt="day"] .rc-grab,html[data-pager] .rightcol[data-rt="memo"] .rc-grab{display:none}
+html[data-pager] #dayCnt{text-decoration:underline dotted;text-underline-offset:3px;cursor:pointer}
+html[data-pager] #tsSheet .sheet-body{padding-bottom:calc(70px + env(safe-area-inset-bottom,0px))}
+body:has(.sheet.open:not(#tsSheet)) #pgBar{display:none}
+@keyframes pgInL{from{opacity:.2;transform:translateX(28px)}to{opacity:1;transform:none}}
+@keyframes pgInR{from{opacity:.2;transform:translateX(-28px)}to{opacity:1;transform:none}}
+html.pg-l #v-cal{animation:pgInL .22s ease}html.pg-r #v-cal{animation:pgInR .22s ease}
 .shx-b{position:fixed;inset:0;z-index:99996;background:rgba(0,0,0,.38);opacity:0;transition:opacity .2s}
 .shx-s{position:fixed;left:0;right:0;bottom:0;z-index:99997;margin:0 auto;max-width:520px;padding:6px 12px calc(12px + env(safe-area-inset-bottom,0px));background:var(--page,#f2f2f7);color:var(--ink,#111);border-radius:16px 16px 0 0;transform:translateY(105%);transition:transform .22s ease}
 #shx.on .shx-b{opacity:1}#shx.on .shx-s{transform:none}
@@ -3446,6 +3464,7 @@ body.pdrag-on{user-select:none;-webkit-user-select:none}
   <div class="hint" id="hint">앞에 ! 를 붙이면 중요 일정으로 표시됩니다</div>
 </div>
 
+<nav id="pgBar" aria-label="화면 이동"><button type="button" data-pg="today"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M8.5 12.5l2.4 2.4 4.6-5"/></svg><span>오늘</span></button><button type="button" data-pg="memo"><svg viewBox="0 0 24 24"><path d="M6 4h9l4 4v12H6z"/><path d="M9 11h7M9 15h5"/></svg><span>메모</span></button><button type="button" data-pg="cal"><svg viewBox="0 0 24 24"><rect x="4" y="5.5" width="16" height="14.5" rx="2"/><path d="M4 10h16M8.5 3.5v4M15.5 3.5v4"/></svg><span>달력</span></button><button type="button" data-pg="team"><svg viewBox="0 0 24 24"><circle cx="9" cy="9" r="3"/><path d="M3.5 19c.6-3.2 2.8-5 5.5-5s4.9 1.8 5.5 5"/><circle cx="17" cy="10" r="2.3"/><path d="M16.5 14.3c2.2.2 3.6 1.6 4 4"/></svg><span>팀</span></button></nav>
 <div class="wkpop" id="wkPop" role="dialog" aria-label="주 단위 일정">
   <div class="wk-h"><b>주 단위 일정</b><span>날짜를 못 정했을 때, 주(월~금)로 지정합니다</span></div>
   <div class="wk-nav"><button id="wkPrev" aria-label="이전 주들">‹</button><div class="wk-grid" id="wkGrid"></div><button id="wkNext" aria-label="다음 주들">›</button></div>
@@ -3493,6 +3512,7 @@ body.pdrag-on{user-select:none;-webkit-user-select:none}
 <div class="sheet" id="dsSheet">
   <div class="sheet-bar"><h2>디자인</h2><button data-close="dsSheet">완료</button></div>
   <div class="sheet-body">
+    <div class="ds-h">휴대폰 화면</div><div class="ds-opts" id="dsPg"></div>
     <div class="ds-h">화면 구성</div>
     <div class="ds-opts" id="dsLay"></div>
     <div class="ds-now" id="dsNow"></div>
@@ -6683,7 +6703,7 @@ function ntcShow(title,msg,act,actLabel){
   const x=document.createElement('button');x.textContent='확인';x.onclick=close;r.appendChild(x);
   d.append(b,p,r);box.appendChild(d);box.classList.add('on');
 }
-const RELNOTE='일정 공개 대상을 고르는 목록에서도 내 팀과 이름이 같은 그룹은 숨겨 CM팀이 한 번만 보이게 했어요.';
+const RELNOTE='휴대폰 첫 화면이 오늘 할 일로 바뀌었어요. 좌우로 밀면 오늘·메모·달력·팀 일정 순으로 넘어가요. 예전 화면은 설정 → 디자인에서 되돌릴 수 있어요.';
 function verNotice(){
   let last=null;try{last=localStorage.getItem('tyLastVer');localStorage.setItem('tyLastVer',APPVER);}catch(_){return;}
   if(last&&last!==APPVER)ntcShow('최신 버전으로 업데이트되었습니다',APPVER+' · '+RELNOTE);
@@ -8364,6 +8384,7 @@ const LAYS=[
 function curSkinKey(){try{return localStorage.getItem('skin')||HTMLEL.getAttribute('data-theme')||'light';}catch(e){return 'light';}}
 function paintDs(){
   const lc=$('dsLay'),tc=$('dsTheme');if(!lc||!tc)return;
+  const pg=$('dsPg');if(pg){const on=pgOn();pg.innerHTML=`<button class="ds-chip${on?' on':''}" data-pgm="1">4면 화면 (오늘·메모·달력·팀)</button><button class="ds-chip${on?'':' on'}" data-pgm="0">예전 화면</button>`;}
   lc.innerHTML=LAYS.map(l=>`<button class="ds-chip${layout===l.k?' on':''}" data-lay="${l.k}" title="${l.d}">${l.n}</button>`).join('');
   const ck=curSkinKey();
   tc.innerHTML=SKINS.map(x=>`<button class="ds-chip${ck===x.key?' on':''}" data-skin="${x.key}" data-full="${x.name}" title="${x.name}"><span class="ds-sw"><i style="background:${x.sw[0]}"></i><i style="background:${x.sw[3]}"></i></span><span class="ds-t">${x.name}</span></button>`).join('');
@@ -8392,6 +8413,7 @@ function applyLook(key){
   paintDs();try{renderMonth();renderDay();}catch(e){}
 }
 $('themeSel').onchange=()=>{if($('themeSel').value)applyLook($('themeSel').value);};
+$('dsPg').onclick=e=>{const b=e.target.closest('[data-pgm]');if(!b)return;try{localStorage.setItem('ty-pager',b.dataset.pgm);}catch(_){}pgPaint();paintDs();if(b.dataset.pgm==='1'){if(pgActive())pgGo('today');}else{HTMLEL.classList.remove('pg-kb');}toastMsg(b.dataset.pgm==='1'?'4면 화면으로 바꿨어요':'예전 화면으로 바꿨어요');};
 $('dsLay').onclick=e=>{const b=e.target.closest('[data-lay]');if(b)setLayout(b.dataset.lay);};
 $('dsTheme').onclick=e=>{const b=e.target.closest('[data-skin]');if(b){applyLook(b.dataset.skin);const x=SKINS.find(z=>z.key===b.dataset.skin);if(x)toastMsg('색상: '+x.name);}};
 $('dsFont').onclick=e=>{const b=e.target.closest('[data-font]');if(b)applyFont(b.dataset.font);};
@@ -8774,12 +8796,53 @@ setInterval(()=>{if(!document.hidden)extRefreshAll(false);},30*60e3);
 
 $('moBtn').onclick=()=>{if(tab==='cal'&&(view.getFullYear()!==today.getFullYear()||view.getMonth()!==today.getMonth())){homeCal();return;}if(tab==='cal'){yearView=view.getFullYear();setTab('year');}else if(tab==='decade')setTab('year');else setTab('cal');};
 function homeCal(){view=new Date(today.getFullYear(),today.getMonth(),1);calStart=null;sel=TODAY;renderMonth();goto(TODAY);}
+/* 휴대폰 4면: 오늘 · 메모 · 달력 · 팀 (밀어서 넘김 + 아래 탭) */
+const PGS=['today','memo','cal','team'];let pgNow='cal',pgBusy=false;
+function pgPhone(){return matchMedia('(max-width:660px)').matches;}
+function pgOn(){try{return localStorage.getItem('ty-pager')!=='0';}catch(_){return true;}}
+function pgActive(){return pgPhone()&&pgOn();}
+function pgPaint(){HTMLEL.toggleAttribute('data-pager',pgActive());HTMLEL.setAttribute('data-pg',pgNow);
+  document.querySelectorAll('#pgBar [data-pg]').forEach(b=>b.classList.toggle('on',b.dataset.pg===pgNow));}
+async function pgGo(k,dir){
+  if(!pgActive()||!PGS.includes(k)||pgBusy)return;
+  if(k==='team'&&!session){toastMsg('로그인하면 팀 일정을 볼 수 있어요');return;}
+  pgBusy=true;const prev=pgNow;
+  try{
+    if(k!=='team'&&$('tsSheet').classList.contains('open'))$('tsSheet').classList.remove('open');
+    if(k==='today'||k==='memo'){setLayout('list');try{goto(TODAY);}catch(_){}setRT(k==='today'?'day':'memo');}
+    else if(k==='cal'){setLayout('cal');openRC(false);if(prev!=='cal')homeCal();}
+    else{await tsOpen();if(!$('tsSheet').classList.contains('open')){pgBusy=false;return;}}
+    pgNow=k;pgPaint();
+    if(dir){HTMLEL.classList.remove('pg-l','pg-r');void HTMLEL.offsetWidth;HTMLEL.classList.add(dir>0?'pg-l':'pg-r');setTimeout(()=>HTMLEL.classList.remove('pg-l','pg-r'),260);}
+  }catch(e){}
+  pgBusy=false;}
+document.getElementById('pgBar').addEventListener('click',e=>{const b=e.target.closest('[data-pg]');if(!b||b.dataset.pg===pgNow)return;
+  pgGo(b.dataset.pg,PGS.indexOf(b.dataset.pg)>PGS.indexOf(pgNow)?1:-1);});
+(function(){let t=null;
+  document.addEventListener('touchstart',e=>{t=null;if(!pgActive()||e.touches.length!==1)return;
+    if(document.querySelector('.sheet.open:not(#tsSheet),#welcome.on,#shx.on'))return;
+    const el=e.target,x=e.touches[0].clientX,y=e.touches[0].clientY;if(!el||!el.closest)return;
+    if(el.closest('input,textarea,select,[contenteditable],.tlwrap,.tsscr,.tsgb,.tst,.mgw,.an2y,.wkpop,.xd-card'))return;
+    const edge=x<28||x>innerWidth-28;if(el.closest('#grid')&&!edge)return;
+    t={x,y,edge,li:!!el.closest('li.item')};},{passive:true});
+  document.addEventListener('touchend',e=>{if(!t)return;const o=t;t=null;
+    const dx=e.changedTouches[0].clientX-o.x,dy=e.changedTouches[0].clientY-o.y;
+    if(Math.abs(dx)<70||Math.abs(dy)>Math.abs(dx)*.5)return;
+    if(dx>0&&o.li&&!o.edge)return;
+    const n=PGS.indexOf(pgNow)+(dx<0?1:-1);if(n<0||n>=PGS.length)return;
+    window._pgSw=true;setTimeout(()=>{window._pgSw=false;},50);pgGo(PGS[n],dx<0?1:-1);},{passive:true,capture:true});})();
+document.addEventListener('focusin',e=>{if(pgActive()&&e.target&&/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName))HTMLEL.classList.add('pg-kb');});
+document.addEventListener('focusout',()=>{setTimeout(()=>{const a=document.activeElement;if(!a||!/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))HTMLEL.classList.remove('pg-kb');},120);});
+new MutationObserver(()=>{if(pgNow==='team'&&!pgBusy&&pgActive()&&!$('tsSheet').classList.contains('open'))pgGo('today',-1);}).observe($('tsSheet'),{attributes:true,attributeFilter:['class']});
+$('dayCnt').addEventListener('click',()=>{if(pgActive())setRT('status');});
+addEventListener('resize',()=>{const was=HTMLEL.hasAttribute('data-pager');pgPaint();if(!was&&pgActive())pgGo('today');});
+pgPaint();if(pgActive())setTimeout(()=>{if(!document.querySelector('.sheet.open'))pgGo('today');},900);
 function goHome(){
   try{document.querySelectorAll('.sheet.open').forEach(x=>x.classList.remove('open'));
     document.querySelectorAll('.modal.open,.pop.open,.menu.open,.ov.open,.show-menu').forEach(x=>x.classList.remove('open'));
     const w=$('welcome');if(w&&w.classList.contains('on'))w.classList.remove('on');}catch(_){}
   try{if(document.activeElement&&document.activeElement.blur)document.activeElement.blur();}catch(_){}
-  try{if(tab!=='cal')setTab('cal');homeCal();}catch(_){}
+  try{if(pgActive()){pgGo('today',-1);}else{if(tab!=='cal')setTab('cal');homeCal();}}catch(_){}
   try{scrollTo(0,0);}catch(_){}}
 (function(){const b=document.querySelector('.brandbar .brandin');if(!b)return;
   b.addEventListener('click',e=>{if(e.target.closest('button'))return;goHome();});
@@ -9149,7 +9212,7 @@ $('addStage').onclick=()=>{store.stages.push({id:'s'+Date.now().toString(36),nam
 
 let sx=0,sy=0;
 document.addEventListener('touchstart',e=>{sx=e.touches[0].clientX;sy=e.touches[0].clientY;},{passive:true});
-$('grid').addEventListener('touchend',e=>{const dx=e.changedTouches[0].clientX-sx,dy=e.changedTouches[0].clientY-sy;
+$('grid').addEventListener('touchend',e=>{if(window._pgSw)return;const dx=e.changedTouches[0].clientX-sx,dy=e.changedTouches[0].clientY-sy;
   if(Math.abs(dx)>60&&Math.abs(dy)<45){scrollToMonth(new Date(view.getFullYear(),view.getMonth()+(dx<0?1:-1),1));}},{passive:true});
 
 /* ── 기기 간 동기화 ── */
@@ -10110,7 +10173,7 @@ async function tsSaveMemo(inp){const b=inp.value.trim();if(!b||!tsTid())return;i
   if(r.error){toastMsg('메모를 저장하지 못했습니다');inp.value=b;return;}tsLoadMemos();}
 $('ts').addEventListener('keydown',e=>{if(e.target.classList&&e.target.classList.contains('tsqi')&&e.key==='Enter'&&!e.isComposing){e.preventDefault();tsSaveMemo(e.target);}});
 $('ts').addEventListener('focusout',e=>{if(e.target.classList&&e.target.classList.contains('tsqi')&&e.target.value.trim())tsSaveMemo(e.target);});
-const APPVER=/*ver*/'v314';
+const APPVER=/*ver*/'v315';
 (function(){const e=$('verTxt');if(e)e.textContent=APPVER;})();
 /* GitHub 에 올라온 파일을 직접 읽어 새 버전이 있는지 확인한다 */
 let updSeen=null;
